@@ -31,8 +31,24 @@ export default function Shell({ children }) {
     const io = new IntersectionObserver((list) => list.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     }), { threshold: 0.12 });
-    document.querySelectorAll('[data-r]:not(.in)').forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const watch = () => document.querySelectorAll('[data-r]:not(.in)').forEach((el) => {
+      // anything already scrolled past is shown straight away
+      if (el.getBoundingClientRect().bottom < 0) el.classList.add('in');
+      else io.observe(el);
+    });
+    watch();
+    // fast scrolling, jumps and restored scroll positions can skip past a block without the observer seeing it
+    let raf = 0;
+    const sweep = () => {
+      raf = 0;
+      document.querySelectorAll('[data-r]:not(.in)').forEach((el) => { if (el.getBoundingClientRect().top < innerHeight * 0.92) el.classList.add('in'); });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(sweep); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // after moving between pages the new page can render after this runs, so also catch blocks added later
+    const mo = new MutationObserver(watch);
+    mo.observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   }, [path]);
 
   // red dot that follows the mouse

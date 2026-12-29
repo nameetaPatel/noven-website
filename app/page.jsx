@@ -8,6 +8,7 @@ import SelectedWorks from '@/components/SelectedWorks';
 import ServicesPath from '@/components/ServicesPath';
 import Testimonials from '@/components/Testimonials';
 import Faq from '@/components/Faq';
+import ClientWork from '@/components/ClientWork';
 import { aboutText } from '@/lib/site';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -28,6 +29,7 @@ export default function Home() {
       <Industries />
       <SelectedWorks />
       <ServicesPath />
+      <ClientWork />
       <Testimonials />
       <Faq />
     </>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { industries } from '@/lib/industryArt';
 
 const STEP = 3500; // ms between automatic moves
-const HOLD = 7000; // ms the carousel waits after someone touches or points at it
+const HOLD = 7000; // ms the carousel waits after someone touches or picks a card
 
 /**
  * Row of industry cards that moves on its own.
@@ -13,7 +13,7 @@ const HOLD = 7000; // ms the carousel waits after someone touches or points at i
  * Tablet and phone: the strip slides to the next card.
  * Pointing, touching or focusing pauses it; reduced-motion users get no auto movement.
  */
-export default function Industries() {
+export default function Industries({ items = industries, title = 'Industries we serve', intro, more, id }) {
   const [on, setOn] = useState(0);
   const row = useRef(null);
   const cur = useRef(0);
@@ -23,7 +23,7 @@ export default function Industries() {
   const strip = () => window.matchMedia('(max-width:860px)').matches;
 
   const go = (i, smooth = true) => {
-    const n = (i + industries.length) % industries.length;
+    const n = (i + items.length) % items.length;
     cur.current = n;
     const g = row.current;
     if (g && strip()) {
@@ -42,41 +42,42 @@ export default function Industries() {
     let seen = false, t;
     const hold = () => { wait.current = Date.now() + HOLD; };
     // on the strip, the card nearest the middle is the open one
+    const centred = () => {
+      const mid = g.getBoundingClientRect().left + g.clientWidth / 2;
+      const gap = [...g.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); });
+      return gap.indexOf(Math.min(...gap));
+    };
     const onScroll = () => {
       if (!strip()) return;
       clearTimeout(t);
-      t = setTimeout(() => {
-        const mid = g.getBoundingClientRect().left + g.clientWidth / 2;
-        const gap = [...g.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); });
-        cur.current = gap.indexOf(Math.min(...gap));
-        setOn(cur.current);
-      }, 90);
+      t = setTimeout(() => { cur.current = centred(); setOn(cur.current); }, 90);
     };
-    const io = new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }, { threshold: 0.4 });
+    const io = new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }, { threshold: 0.2 });
     io.observe(g);
     g.addEventListener('scroll', onScroll, { passive: true });
     g.addEventListener('touchstart', hold, { passive: true });
     g.addEventListener('focusin', hold);
     const calm = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     const auto = calm ? 0 : setInterval(() => {
-      if (seen && !hover.current && Date.now() > wait.current && !document.hidden) go(cur.current + 1);
+      if (seen && !hover.current && Date.now() > wait.current && !document.hidden) go((strip() ? centred() : cur.current) + 1);
     }, STEP);
     return () => { clearTimeout(t); clearInterval(auto); io.disconnect(); g.removeEventListener('scroll', onScroll); g.removeEventListener('touchstart', hold); g.removeEventListener('focusin', hold); };
   }, []);
 
   return (
-    <section className="inds" aria-roledescription="carousel" aria-label="Industries we serve">
-      <h2 className="d" data-r>Industries we serve</h2>
+    <section className="inds" id={id} aria-roledescription="carousel" aria-label={title}>
+      <h2 className="d" data-r>{title}</h2>
+      {intro && <p className="iintro">{intro}</p>}
       <div
         className="irow"
         ref={row}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') hover.current = true; }}
         onPointerLeave={() => { hover.current = false; wait.current = Date.now() + 1500; }}
       >
-        {industries.map((it, i) => (
+        {items.map((it, i) => (
           <Link
             className={`icard${i === on ? ' on' : ''}`}
-            key={it.name}
+            key={i}
             href={it.href}
             aria-roledescription="slide"
             aria-label={`${it.name}: ${it.service}`}
@@ -89,7 +90,7 @@ export default function Industries() {
               </span>
               <b>{it.name}</b>
             </div>
-            <div className="iart" dangerouslySetInnerHTML={{ __html: it.svg }} />
+            {it.svg ? <div className="iart" dangerouslySetInnerHTML={{ __html: it.svg }} /> : <div className="iart">{it.art}</div>}
             <div className="ibody">
               <h3>{it.service}</h3>
               <p>{it.text}</p>
@@ -99,10 +100,11 @@ export default function Industries() {
         ))}
       </div>
       <div className="idots">
-        {industries.map((it, i) => (
-          <button key={it.name} type="button" aria-label={`Show ${it.name}`} aria-current={i === on} onClick={() => pick(i)} />
+        {items.map((it, i) => (
+          <button key={i} type="button" aria-label={`Show ${it.name}`} aria-current={i === on} onClick={() => pick(i)} />
         ))}
       </div>
+      {more && <div className="imore"><Link className="go" href={more.href}>{more.label}<i aria-hidden="true">↗</i></Link></div>}
     </section>
   );
 }
