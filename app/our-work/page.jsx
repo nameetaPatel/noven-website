@@ -1,6 +1,6 @@
 import PageHero from '@/components/PageHero';
 import Cta from '@/components/Cta';
-import { WorkArt, workId } from '@/components/ClientWork';
+import { BrandLogo, workId } from '@/components/ClientWork';
 import { work } from '@/lib/site';
 
 export const metadata = {
@@ -23,7 +23,7 @@ export default function OurWork() {
                   <span className="iic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={w.icon} /></svg></span>
                   <b>{w.category}</b>
                 </div>
-                <div className="wkc-art"><WorkArt w={w} /></div>
+                <div className="wkc-art"><BrandLogo w={w} /></div>
                 <div className="wkc-body">
                   <h3>{w.name}</h3>
                   <p className="wkc-svc">{w.service}</p>

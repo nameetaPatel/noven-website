@@ -23,13 +23,25 @@ export function WorkArt({ w }) {
 
 export const workId = (w) => (w.id || w.handle).replace(/\W/g, '-');
 
+/** Home carousel picture: the brand's logo on a clean tile (its name in type until a logo file is added). */
+export function BrandLogo({ w }) {
+  return (
+    <div className={`blogo${w.logoDark ? ' dark' : ''}`}>
+      {w.logo
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={w.logo} alt={`${w.name} logo`} loading="lazy" />
+        : <b>{w.name}</b>}
+    </div>
+  );
+}
+
 const items = work.map((w) => ({
   name: w.category,
   icon: w.icon,
   href: `/our-work/#${workId(w)}`,
   service: w.service,
   text: w.text,
-  ...(!w.image && w.handle && workArt[w.handle] ? { svg: workArt[w.handle] } : { art: <WorkArt w={w} /> }),
+  art: <BrandLogo w={w} />,
 }));
 
 /** Home page: endless client work carousel (same card look as "Industries we serve"), one card every 3 seconds */
